@@ -11,16 +11,28 @@ class BookController extends Controller
 {
     public function index(Request $request)
     {
-        $books = Book::with('category')
+        // Only allow known sort columns / directions (never trust raw input in orderBy).
+        $sort = in_array($request->sort, ['title', 'author', 'year'], true) ? $request->sort : 'title';
+        $direction = $request->direction === 'desc' ? 'desc' : 'asc';
+
+        $books = Book::with(['category', 'activeLoan'])
             ->when($request->search, function ($query, $search) {
-                $query->where('title', 'like', "%{$search}%")
-                    ->orWhere('author', 'like', "%{$search}%");
+                // Grouped so the OR does not leak past the category/status filters.
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                        ->orWhere('author', 'like', "%{$search}%");
+                });
             })
-            ->orderBy('title')
+            ->when($request->category, fn ($query, $category) => $query->where('category_id', $category))
+            ->when($request->status === 'available', fn ($query) => $query->whereDoesntHave('activeLoan'))
+            ->when($request->status === 'borrowed', fn ($query) => $query->whereHas('activeLoan'))
+            ->orderBy($sort, $direction)
             ->paginate(10)
             ->withQueryString();
 
-        return view('books.index', compact('books'));
+        $categories = Category::orderBy('name')->get();
+
+        return view('books.index', compact('books', 'categories', 'sort', 'direction'));
     }
 
 
@@ -46,6 +58,7 @@ class BookController extends Controller
 
     public function show(Book $book)
     {
+        $book->load(['category', 'activeLoan.user']);
         return view('books.show', compact('book'));
     }
 

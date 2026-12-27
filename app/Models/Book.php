@@ -15,4 +15,20 @@ class Book extends Model
     {
         return $this->belongsTo(Category::class);
     }
+
+    public function loans()
+    {
+        return $this->hasMany(Loan::class);
+    }
+
+    /** The loan that currently has this book out (if any). */
+    public function activeLoan()
+    {
+        return $this->hasOne(Loan::class)->whereNull('returned_at');
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->activeLoan === null;
+    }
 }
