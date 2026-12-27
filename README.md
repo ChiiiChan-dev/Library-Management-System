@@ -1,58 +1,138 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Library System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A web-based library management system built with **Laravel 13** for the subject **IT 373**. Staff and members can browse a catalogue of books, borrow and return them, and administrators get an overview of what is on the shelves and what is overdue.
 
-## About Laravel
+## Author
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| | |
+|---|---|
+| **Name** | Christian D. Espiritu |
+| **Program** | BSIT (Bachelor of Science in Information Technology) |
+| **Year and section** | 3A |
+| **Subject** | IT 373 |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## About the project
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+This project is built on the provided starter project `3a-it-373-library-system` (by Vienmar Ogrimen). The starter was a book catalogue with logins and two user roles. The activity was to extend it with three new features, which are described below, along with a security fix and a user interface refresh.
 
-## Learning Laravel
+## Features
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Provided by the starter project
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Registration, login and logout. New accounts get the `staff` role.
+- Two roles: `staff` and `admin`. Only admins can delete books.
+- Add, view, edit and delete books (title, author, year, category, optional cover image).
+- Book categories.
+- Search by title or author, with pagination.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### New features added
 
-## Agentic Development
+**1. Category filter, availability filter and sorting**
+The book list can be filtered by category and by availability (available or borrowed), and sorted by title, author or year in either direction. The filters work together with the search box and are kept when moving between pages.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+**2. Borrow and return books**
+- Any logged-in user can borrow an available book for **14 days**.
+- A user can hold at most **3 books** at a time.
+- A book that is already out cannot be borrowed by someone else.
+- Borrowers return their own books. Admins can return anyone's.
+- Each book shows an **Available**, **Borrowed** or **Overdue** badge.
+- A **My loans** page lists current and past loans with days left or days overdue.
+
+**3. Admin dashboard** (`/admin/dashboard`, admins only)
+Totals for books, available, borrowed, overdue and members; a list of overdue loans with a "Mark returned" button; books per category; and recent borrowing activity.
+
+### Other improvements
+
+- **Security fix:** the book routes were declared twice, which made create, edit, update and delete reachable without logging in. Book pages now require a login, and deleting requires an admin.
+- **New home page:** the default Laravel welcome page was replaced with a library dashboard showing catalogue statistics, recently added books, categories, the user's own loans and, for admins, an overdue notice.
+- **UI polish:** a small stylesheet on top of Pico CSS with a consistent colour scheme, status badges, styled messages, a cleaner book list, shared create and edit forms with field errors, confirmation before deleting, and a placeholder when a book has no cover.
+- **Tests:** feature tests for the new behaviour (`tests/Feature`).
+
+## Who can do what
+
+| Page | Guest | Staff | Admin |
+|---|:---:|:---:|:---:|
+| Home | Yes | Yes | Yes |
+| Browse, view, add and edit books | No | Yes | Yes |
+| Borrow and return own books, My loans | No | Yes | Yes |
+| Delete books | No | No | Yes |
+| Return anyone's loan | No | No | Yes |
+| Admin dashboard | No | No | Yes |
+
+## Tech stack
+
+- PHP 8.3 or newer
+- Laravel 13
+- SQLite
+- Blade templates
+- Pico CSS (included in `public/css`, no Node.js build step needed)
+
+## Getting started
+
+Requirements: PHP 8.3+ and [Composer](https://getcomposer.org/).
 
 ```bash
-composer require laravel/boost --dev
+# 1. Install dependencies
+composer install
 
-php artisan boost:install
+# 2. Create your environment file and app key
+cp .env.example .env          # on Windows PowerShell: copy .env.example .env
+php artisan key:generate
+
+# 3. Create the SQLite database file if it does not exist
+#    (macOS/Linux: touch database/database.sqlite)
+#    (Windows PowerShell: New-Item database/database.sqlite)
+
+# 4. Create the tables and sample data (books, categories, users, loans)
+php artisan migrate --seed
+
+# 5. Make uploaded cover images reachable
+php artisan storage:link
+
+# 6. Run the app
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Then open <http://127.0.0.1:8000>.
 
-## Contributing
+If you already have a database from the starter project, run `php artisan migrate` to add the new `loans` table. Add `--seed` (or run `php artisan db:seed --class=LoanSeeder`) if you want sample loans on the dashboard.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Demo accounts
 
-## Code of Conduct
+These are created by the seeder and are for local testing only.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@example.com` | `password` |
+| Staff | `staff@example.com` | `password` |
 
-## Security Vulnerabilities
+Accounts created through the registration form get the `staff` role.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Running the tests
 
-## License
+```bash
+php artisan test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Project structure (new and changed parts)
+
+```
+app/Http/Controllers/
+    HomeController.php          home page
+    BookController.php          book CRUD, filtering and sorting
+    LoanController.php          borrow, return, My loans
+    DashboardController.php     admin dashboard
+app/Models/Loan.php             loan model (active, overdue, days left)
+database/migrations/            create_loans_table
+database/seeders/LoanSeeder.php sample loans
+resources/views/                home, books, loans, dashboard, partials
+public/css/app.css              custom styles
+routes/web.php                  routes and access rules
+tests/Feature/                  feature tests
+```
+
+## Credits
+
+- Starter project `3a-it-373-library-system` by Vienmar Ogrimen, provided for the IT 373 activity.
+- New features, security fix and UI changes by Christian D. Espiritu (BSIT 3A).
+- [Pico CSS](https://picocss.com/) for the base styling.
